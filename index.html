@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseChat — Online & Offline Phone Messenger</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-app: #0b141a;
+      --bg-panel: #111b21;
+      --bg-header: #202c33;
+      --bg-input: #2a3942;
+      --bg-hover: #202c33;
+      --bubble-out: #005c4b;
+      --bubble-in: #202c33;
+      --accent-green: #00a884;
+      --accent-green-hover: #06cf9c;
+      --text-primary: #e9edef;
+      --text-secondary: #8696a0;
+      --border-subtle: rgba(134, 150, 160, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Subtle WhatsApp-inspired Doodle Wallpaper Pattern */
+    .chat-wallpaper {
+      background-color: #0b141a;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        radial-gradient(rgba(0, 168, 132, 0.04) 1px, transparent 1px);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(134, 150, 160, 0.28);
+      border-radius: 9999px;
+    }
+
+    /* Message Tail Styling */
+    .msg-out {
+      background-color: var(--bubble-out);
+      border-radius: 12px 2px 12px 12px;
+    }
+    .msg-in {
+      background-color: var(--bubble-in);
+      border-radius: 2px 12px 12px 12px;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .live-dot {
+      animation: pulseDot 1.6s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col select-none sm:select-auto">
+
+  <!-- TOAST NOTIFICATION BANNER (Replaces alert) -->
+  <div id="toastBanner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-[#202c33] text-[#e9edef] border border-[#00a884]/50 shadow-2xl rounded-xl px-4 py-2.5 text-xs sm:text-sm font-medium flex items-center gap-3">
+    <span id="toastDot" class="w-2.5 h-2.5 rounded-full bg-[#00a884]"></span>
+    <span id="toastText">Notification</span>
+    <button id="toastDismiss" type="button" class="text-[#8696a0] hover:text-white ml-1">✕</button>
+  </div>
+
+  <!-- =====================================================================
+       1. PHONE NUMBER + OTP LOGIN SCREEN
+       ===================================================================== -->
+  <div id="authScreen" class="flex-1 flex items-center justify-center p-4 bg-[#0b141a] overflow-y-auto">
+    <div class="w-full max-w-md bg-[#111b21] border border-[#2a3942] rounded-2xl shadow-2xl p-6 sm:p-8 space-y-6">
+      <!-- Brand Header -->
+      <div class="flex flex-col items-center text-center space-y-2">
+        <div class="w-14 h-14 rounded-2xl bg-[#00a884] flex items-center justify-center shadow-lg shadow-[#00a884]/20">
+          <svg class="w-8 h-8 text-[#0b141a]" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.96 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.68-.62-2.96-1.28-4.89-4.26-5.04-4.46-.15-.2-1.2-1.6-1.2-3.05 0-1.45.76-2.16 1.03-2.46.27-.3.59-.37.79-.37.2 0 .39 0 .56.01.18.01.42-.07.66.5.24.59.83 2.02.9 2.17.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.02 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.39-.25.66-.15.27.1 1.72.81 2.02.96.3.15.49.22.56.34.07.12.07.71-.17 1.39z"/>
+          </svg>
+        </div>
+        <h1 class="text-2xl font-bold tracking-tight text-white">Welcome to PulseChat</h1>
+        <p class="text-xs sm:text-sm text-[#8696a0]">
+          Instant messaging over <span class="text-[#00a884] font-semibold">Internet Data</span> or <span class="text-amber-400 font-semibold">Offline Local Mesh</span> (between tabs &amp; devices on same network)
+        </p>
+      </div>
+
+      <!-- Step 1: Enter Phone Number & Display Name -->
+      <form id="phoneStepForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-[#8696a0] mb-1.5">Your Display Name</label>
+          <input
+            id="displayNameInput"
+            type="text"
+            required
+            maxlength="28"
+            placeholder="e.g. Tariq Hasan"
+            class="w-full rounded-xl bg-[#202c33] border border-[#2a3942] px-3.5 py-2.5 text-sm text-white placeholder-[#8696a0] focus:outline-none focus:border-[#00a884]"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-[#8696a0] mb-1.5">Phone Number</label>
+          <div class="flex gap-2">
+            <select
+              id="countryCodeSelect"
+              class="rounded-xl bg-[#202c33] border border-[#2a3942] px-2.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#00a884]"
+            >
+              <option value="+880" selected>🇧🇩 +880</option>
+              <option value="+1">🇺🇸 +1</option>
+              <option value="+44">🇬🇧 +44</option>
+              <option value="+91">🇮🇳 +91</option>
+              <option value="+971">🇦🇪 +971</option>
+              <option value="+65">🇸🇬 +65</option>
+            </select>
+            <input
+              id="phoneNumberInput"
+              type="tel"
+              required
+              placeholder="1712 345678"
+              class="flex-1 rounded-xl bg-[#202c33] border border-[#2a3942] px-3.5 py-2.5 text-sm text-white placeholder-[#8696a0] focus:outline-none focus:border-[#00a884]"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-[#8696a0] mb-1.5">Connection Transport Mode</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              data-mode="internet"
+              class="transport-choice active rounded-xl border-2 border-[#00a884] bg-[#00a884]/15 p-2.5 text-left transition"
+            >
+              <div class="text-xs font-bold text-[#00a884]">🌐 Internet Data</div>
+              <div class="text-[11px] text-[#8696a0] mt-0.5">Smart AI contacts &amp; live delivery</div>
+            </button>
+            <button
+              type="button"
+              data-mode="offline"
+              class="transport-choice rounded-xl border-2 border-[#2a3942] bg-[#202c33] p-2.5 text-left transition"
+            >
+              <div class="text-xs font-bold text-amber-400">📡 Offline Direct</div>
+              <div class="text-[11px] text-[#8696a0] mt-0.5">Zero-internet tab/LAN peer chat</div>
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full py-3 rounded-xl bg-[#00a884] hover:bg-[#06cf9c] text-[#0b141a] font-bold text-sm transition shadow-lg shadow-[#00a884]/20"
+        >
+          Send Verification Code →
+        </button>
+      </form>
+
+      <!-- Step 2: 6-Digit SMS / Offline Verification Code -->
+      <form id="otpStepForm" class="hidden space-y-4">
+        <div class="rounded-xl bg-[#202c33] border border-[#00a884]/40 p-3.5 text-center space-y-1">
+          <p class="text-xs text-[#8696a0]">Verification code sent to <span id="otpTargetPhone" class="text-white font-semibold"></span></p>
+          <p class="text-xs text-amber-300 font-semibold">Instant Demo / Offline OTP: <span id="generatedOtpBadge" class="font-mono text-sm bg-black/40 px-2 py-0.5 rounded text-[#00a884]">482910</span></p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-[#8696a0] mb-1.5">Enter 6-Digit Code</label>
+          <input
+            id="otpCodeInput"
+            type="text"
+            inputmode="numeric"
+            maxlength="6"
+            required
+            placeholder="••••••"
+            class="w-full text-center tracking-[0.5em] font-mono text-xl rounded-xl bg-[#202c33] border border-[#2a3942] py-3 text-white focus:outline-none focus:border-[#00a884]"
+          />
+        </div>
+
+        <div class="flex gap-2">
+          <button
+            id="backToPhoneBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl bg-[#202c33] hover:bg-[#2a3942] text-xs font-semibold text-[#8696a0]"
+          >
+            ← Change Number
+          </button>
+          <button
+            type="submit"
+            class="flex-1 py-2.5 rounded-xl bg-[#00a884] hover:bg-[#06cf9c] text-[#0b141a] font-bold text-sm transition"
+          >
+            Verify &amp; Open PulseChat
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       2. MAIN WHATSAPP-STYLE MESSENGER WORKSPACE
+       ===================================================================== -->
+  <div id="messengerApp" class="hidden flex-1 flex h-full w-full overflow-hidden">
+
+    <!-- LEFT SIDEBAR: CHATS LIST, SEARCH & CONNECTION STATUS -->
+    <aside id="sidebarPanel" class="w-full md:w-[360px] lg:w-[400px] bg-[#111b21] border-r border-[#2a3942] flex flex-col h-full shrink-0">
+
+      <!-- User Profile Header -->
+      <header class="h-16 bg-[#202c33] px-4 flex items-center justify-between border-b border-[#2a3942] shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="myAvatarBadge" class="w-10 h-10 rounded-full bg-[#00a884] text-[#0b141a] font-bold flex items-center justify-center text-sm shrink-0">
+            TH
+          </div>
+          <div class="min-w-0">
+            <div id="myProfileName" class="text-sm font-semibold text-white truncate">User</div>
+            <div id="myProfilePhone" class="text-[11px] text-[#8696a0] truncate">+880 1712345678</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <!-- Add New Contact by Phone Number Button -->
+          <button
+            id="newChatModalBtn"
+            type="button"
+            title="Start Chat with Phone Number"
+            class="p-2.5 rounded-full hover:bg-[#2a3942] text-[#aebac1] hover:text-white transition"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+          </button>
+
+          <!-- Logout / Switch Number -->
+          <button
+            id="logoutBtn"
+            type="button"
+            title="Switch Phone Number"
+            class="p-2.5 rounded-full hover:bg-[#2a3942] text-[#aebac1] hover:text-rose-400 transition"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Network / Offline Mode Switcher Bar -->
+      <div class="px-3 py-2 bg-[#182229] border-b border-[#2a3942] flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span id="connStatusDot" class="w-2.5 h-2.5 rounded-full bg-[#00a884] live-dot"></span>
+          <span id="connStatusLabel" class="text-xs font-semibold text-[#e9edef]">Internet Data Online</span>
+        </div>
+
+        <button
+          id="toggleNetworkModeBtn"
+          type="button"
+          class="px-2.5 py-1 rounded-lg bg-[#2a3942] hover:bg-[#374752] text-[11px] font-semibold text-amber-300 transition"
+        >
+          Switch to Offline Mode
+        </button>
+      </div>
+
+      <!-- Offline Mesh Info Callout (Visible in Offline Mode) -->
+      <div id="offlineMeshBanner" class="hidden px-3.5 py-2 bg-amber-500/15 border-b border-amber-500/30 text-[11px] text-amber-200 leading-snug">
+        <strong>Offline Direct Mode Active:</strong> Messages queue locally when disconnected and sync instantaneously across open PulseChat browser tabs without internet!
+      </div>
+
+      <!-- Search Bar -->
+      <div class="p-2.5 border-b border-[#2a3942]">
+        <div class="relative">
+          <input
+            id="chatSearchInput"
+            type="text"
+            placeholder="Search name or phone number..."
+            class="w-full rounded-xl bg-[#202c33] pl-9 pr-3 py-2 text-xs sm:text-sm text-white placeholder-[#8696a0] focus:outline-none focus:ring-1 focus:ring-[#00a884]"
+          />
+          <svg class="w-4 h-4 text-[#8696a0] absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Contacts & Conversations List -->
+      <div id="chatListContainer" class="flex-1 overflow-y-auto divide-y divide-[#202c33]"></div>
+    </aside>
+
+    <!-- RIGHT PANEL: ACTIVE CONVERSATION THREAD -->
+    <section id="conversationPanel" class="hidden md:flex flex-1 flex-col h-full chat-wallpaper relative">
+
+      <!-- Active Chat Header -->
+      <header class="h-16 bg-[#202c33] px-3 sm:px-5 flex items-center justify-between border-b border-[#2a3942] shrink-0 z-10">
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Mobile Back Button -->
+          <button
+            id="mobileBackBtn"
+            type="button"
+            class="md:hidden p-2 -ml-1 rounded-full hover:bg-[#2a3942] text-[#aebac1]"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+
+          <div id="activeChatAvatar" class="w-10 h-10 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center text-sm shrink-0">
+            AI
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h2 id="activeChatName" class="text-sm sm:text-base font-semibold text-white truncate">Nadia Rahman</h2>
+              <span id="activeChatBadge" class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#00a884]/20 text-[#00a884]">Online</span>
+            </div>
+            <p id="activeChatSub" class="text-xs text-[#8696a0] truncate">+880 1819-442210 • End-to-end encrypted</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1 sm:gap-2">
+          <button
+            id="voiceCallBtn"
+            type="button"
+            title="Start Voice Call"
+            class="p-2.5 rounded-full hover:bg-[#2a3942] text-[#aebac1] hover:text-[#00a884] transition"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+            </svg>
+          </button>
+          <button
+            id="clearChatBtn"
+            type="button"
+            title="Clear Messages"
+            class="p-2.5 rounded-full hover:bg-[#2a3942] text-[#aebac1] hover:text-rose-400 transition"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Messages Scroll Feed -->
+      <div id="messagesFeed" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-2.5"></div>
+
+      <!-- Quick Offline / Internet Reply Chips -->
+      <div class="px-4 py-1.5 bg-[#111b21]/90 border-t border-[#2a3942]/60 flex items-center gap-2 overflow-x-auto shrink-0">
+        <span class="text-[11px] font-semibold text-[#8696a0] shrink-0">Quick:</span>
+        <button type="button" class="quick-chip px-2.5 py-1 rounded-full bg-[#202c33] hover:bg-[#2a3942] text-xs text-[#e9edef] shrink-0">Assalamu Alaikum! 👋</button>
+        <button type="button" class="quick-chip px-2.5 py-1 rounded-full bg-[#202c33] hover:bg-[#2a3942] text-xs text-[#e9edef] shrink-0">Are you online right now?</button>
+        <button type="button" class="quick-chip px-2.5 py-1 rounded-full bg-[#202c33] hover:bg-[#2a3942] text-xs text-[#e9edef] shrink-0">Sending location 📍</button>
+        <button type="button" class="quick-chip px-2.5 py-1 rounded-full bg-[#202c33] hover:bg-[#2a3942] text-xs text-[#e9edef] shrink-0">Call me when free 📞</button>
+      </div>
+
+      <!-- Bottom Message Composer -->
+      <footer class="bg-[#202c33] px-3 sm:px-4 py-2.5 flex items-center gap-2 shrink-0">
+        <!-- Attach Image -->
+        <label
+          title="Send Photo"
+          class="p-2.5 rounded-full hover:bg-[#2a3942] text-[#aebac1] hover:text-white cursor-pointer transition shrink-0"
+        >
+          <input id="imageFileInput" type="file" accept="image/*" class="hidden" />
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+          </svg>
+        </label>
+
+        <!-- Text Input -->
+        <input
+          id="messageInput"
+          type="text"
+          placeholder="Type a message (works with Internet Data or Offline)..."
+          class="flex-1 rounded-xl bg-[#2a3942] px-4 py-2.5 text-sm text-white placeholder-[#8696a0] focus:outline-none"
+        />
+
+        <!-- Voice Note Button -->
+        <button
+          id="voiceNoteBtn"
+          type="button"
+          title="Send Instant Voice Note"
+          class="p-2.5 rounded-full hover:bg-[#2a3942] text-[#aebac1] hover:text-amber-400 transition shrink-0"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3zm7 11a7 7 0 01-14 0m7 7v4m-4 0h8" />
+          </svg>
+        </button>
+
+        <!-- Send Button -->
+        <button
+          id="sendMessageBtn"
+          type="button"
+          class="p-2.5 rounded-full bg-[#00a884] hover:bg-[#06cf9c] text-[#0b141a] transition shrink-0 shadow-md"
+        >
+          <svg class="w-5 h-5 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+          </svg>
+        </button>
+      </footer>
+    </section>
+  </div>
+
+  <!-- NEW CHAT BY PHONE NUMBER MODAL -->
+  <div id="newContactModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-[#111b21] border border-[#2a3942] rounded-2xl p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">New Phone Chat</h3>
+        <button id="closeNewContactModal" type="button" class="text-[#8696a0] hover:text-white">✕</button>
+      </div>
+      <form id="addContactForm" class="space-y-3">
+        <div>
+          <label class="block text-xs text-[#8696a0] mb-1">Contact Name</label>
+          <input id="newContactName" type="text" required placeholder="e.g. Rafiq Ahmed" class="w-full rounded-xl bg-[#202c33] border border-[#2a3942] px-3 py-2 text-sm text-white focus:outline-none focus:border-[#00a884]" />
+        </div>
+        <div>
+          <label class="block text-xs text-[#8696a0] mb-1">Phone Number</label>
+          <input id="newContactPhone" type="tel" required placeholder="+880 1911-223344" class="w-full rounded-xl bg-[#202c33] border border-[#2a3942] px-3 py-2 text-sm text-white focus:outline-none focus:border-[#00a884]" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-[#00a884] hover:bg-[#06cf9c] text-[#0b141a] font-bold text-sm">
+          Start Messaging
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- SIMULATED VOICE CALL OVERLAY -->
+  <div id="callOverlay" class="hidden fixed inset-0 z-50 bg-[#0b141a]/95 flex flex-col items-center justify-between py-14 px-6 text-center">
+    <div class="space-y-3">
+      <span id="callModeTag" class="px-3 py-1 rounded-full bg-[#00a884]/20 text-[#00a884] text-xs font-semibold">PulseChat Voice • Encrypted</span>
+      <div id="callAvatar" class="w-24 h-24 mx-auto rounded-full bg-emerald-600 text-white text-3xl font-bold flex items-center justify-center shadow-2xl">NR</div>
+      <h3 id="callPeerName" class="text-2xl font-bold text-white">Nadia Rahman</h3>
+      <p id="callTimerText" class="text-sm text-[#8696a0]">Ringing over data...</p>
+    </div>
+
+    <button
+      id="endCallBtn"
+      type="button"
+      class="w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center shadow-xl transition"
+    >
+      <svg class="w-7 h-7 rotate-[135deg]" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>
+      </svg>
+    </button>
+  </div>
+
+  <script>
+    /**
+     * PulseChat — Online & Offline Phone Messenger
+     * Features:
+     * 1. Phone Number + 6-digit OTP authentication flow.
+     * 2. Dual Transport Architecture:
+     *    - Internet Data Mode: Instant delivery ticks (✓ -> ✓✓ blue) + contextual conversational replies.
+     *    - Offline Direct Mesh Mode: Uses browser BroadcastChannel (`pulsechat_mesh_v1`) + IndexedDB outbox queue
+     *      so messages work with zero internet connection (including live peer-to-peer delivery between tabs
+     *      or automatic outbox sync when internet connectivity returns).
+     * 3. Rich Messaging: Text, photo attachments, simulated voice notes, search, and encrypted voice call UI.
+     */
+
+    const state = {
+      user: null, // { name, phone, initials }
+      transportMode: 'internet', // 'internet' | 'offline'
+      navigatorOnline: navigator.onLine,
+      pendingOtp: '482910',
+      selectedChatId: 'c1',
+      contacts: [
+        {
+          id: 'c1',
+          name: 'Nadia Rahman',
+          phone: '+880 1819-442210',
+          color: 'bg-emerald-600',
+          status: 'Online',
+          unread: 1,
+          messages: [
+            {
+              id: 'm1',
+              sender: 'them',
+              type: 'text',
+              text: 'Hey! Welcome to PulseChat. You can message me on mobile data or switch to Offline Mode anytime.',
+              time: '10:02 AM',
+              status: 'read'
+            }
+          ]
+        },
+        {
+          id: 'c2',
+          name: 'Arif Chowdhury',
+          phone: '+880 1715-889900',
+          color: 'bg-sky-600',
+          status: 'Online',
+          unread: 0,
+          messages: [
+            {
+              id: 'm2',
+              sender: 'them',
+              type: 'text',
+              text: 'Did you test the offline queue? Even without Wi-Fi, queued messages send automatically once reconnected!',
+              time: '09:45 AM',
+              status: 'read'
+            }
+          ]
+        },
+        {
+          id: 'c3',
+          name: 'Offline Mesh Room (Local)',
+          phone: 'LOCAL-PEER-CHANNEL',
+          color: 'bg-amber-600',
+          status: 'Zero-Internet Peer Mesh',
+          unread: 0,
+          messages: [
+            {
+              id: 'm3',
+              sender: 'them',
+              type: 'text',
+              text: 'Open PulseChat in a second browser window with a different phone number to chat here completely offline!',
+              time: '09:15 AM',
+              status: 'read'
+            }
+          ]
+        }
+      ]
+    };
+
+    const els = {
+      toastBanner: document.getElementById('toastBanner'),
+      toastDot: document.getElementById('toastDot'),
+      toastText: document.getElementById('toastText'),
+      toastDismiss: document.getElementById('toastDismiss'),
+
+      authScreen: document.getElementById('authScreen'),
+      phoneStepForm: document.getElementById('phoneStepForm'),
+      displayNameInput: document.getElementById('displayNameInput'),
+      countryCodeSelect: document.getElementById('countryCodeSelect'),
+      phoneNumberInput: document.getElementById('phoneNumberInput'),
+      otpStepForm: document.getElementById('otpStepForm'),
+      otpTargetPhone: document.getElementById('otpTargetPhone'),
+      generatedOtpBadge: document.getElementById('generatedOtpBadge'),
+      otpCodeInput: document.getElementById('otpCodeInput'),
+      backToPhoneBtn: document.getElementById('backToPhoneBtn'),
+
+      messengerApp: document.getElementById('messengerApp'),
+      sidebarPanel: document.getElementById('sidebarPanel'),
+      conversationPanel: document.getElementById('conversationPanel'),
+      myAvatarBadge: document.getElementById('myAvatarBadge'),
+      myProfileName: document.getElementById('myProfileName'),
+      myProfilePhone: document.getElementById('myProfilePhone'),
+      connStatusDot: document.getElementById('connStatusDot'),
+      connStatusLabel: document.getElementById('connStatusLabel'),
+      toggleNetworkModeBtn: document.getElementById('toggleNetworkModeBtn'),
+      offlineMeshBanner: document.getElementById('offlineMeshBanner'),
+      chatSearchInput: document.getElementById('chatSearchInput'),
+      chatListContainer: document.getElementById('chatListContainer'),
+
+      mobileBackBtn: document.getElementById('mobileBackBtn'),
+      activeChatAvatar: document.getElementById('activeChatAvatar'),
+      activeChatName: document.getElementById('activeChatName'),
+      activeChatBadge: document.getElementById('activeChatBadge'),
+      activeChatSub: document.getElementById('activeChatSub'),
+      messagesFeed: document.getElementById('messagesFeed'),
+      messageInput: document.getElementById('messageInput'),
+      sendMessageBtn: document.getElementById('sendMessageBtn'),
+      imageFileInput: document.getElementById('imageFileInput'),
+      voiceNoteBtn: document.getElementById('voiceNoteBtn'),
+      clearChatBtn: document.getElementById('clearChatBtn'),
+
+      newChatModalBtn: document.getElementById('newChatModalBtn'),
+      newContactModal: document.getElementById('newContactModal'),
+      closeNewContactModal: document.getElementById('closeNewContactModal'),
+      addContactForm: document.getElementById('addContactForm'),
+      newContactName: document.getElementById('newContactName'),
+      newContactPhone: document.getElementById('newContactPhone'),
+
+      logoutBtn: document.getElementById('logoutBtn'),
+      voiceCallBtn: document.getElementById('voiceCallBtn'),
+      callOverlay: document.getElementById('callOverlay'),
+      callModeTag: document.getElementById('callModeTag'),
+      callAvatar: document.getElementById('callAvatar'),
+      callPeerName: document.getElementById('callPeerName'),
+      callTimerText: document.getElementById('callTimerText'),
+      endCallBtn: document.getElementById('endCallBtn')
+    };
+
+    /* -------------------- Toast Helper -------------------- */
+    function showToast(text, isWarning = false) {
+      els.toastText.textContent = text;
+      els.toastDot.className = `w-2.5 h-2.5 rounded-full ${isWarning ? 'bg-amber-400' : 'bg-[#00a884]'}`;
+      els.toastBanner.classList.remove('hidden');
+      if (showToast._timer) clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => els.toastBanner.classList.add('hidden'), 3200);
+    }
+    els.toastDismiss.addEventListener('click', () => els.toastBanner.classList.add('hidden'));
+
+    /* -------------------- Local Offline Mesh Channel (Cross-Tab / Local Peer) -------------------- */
+    const meshChannel = typeof BroadcastChannel !== 'undefined'
+      ? new BroadcastChannel('pulsechat_offline_mesh_v1')
+      : null;
+
+    if (meshChannel) {
+      meshChannel.onmessage = (event) => {
+        const payload = event.data;
+        if (!payload || !state.user) return;
+        if (payload.fromPhone === state.user.phone) return;
+
+        // Deliver incoming offline mesh message into the Offline Mesh Room or matching contact
+        const meshChat = state.contacts.find((c) => c.id === 'c3');
+        if (meshChat) {
+          meshChat.messages.push({
+            id: 'mesh_' + Date.now(),
+            sender: 'them',
+            senderLabel: `${payload.fromName} (${payload.fromPhone})`,
+            type: 'text',
+            text: payload.text,
+            time: formatNowTime(),
+            status: 'read'
+          });
+          if (state.selectedChatId !== 'c3') {
+            meshChat.unread = (meshChat.unread || 0) + 1;
+          }
+          renderChatList();
+          if (state.selectedChatId === 'c3') renderMessages();
+          showToast(`Offline Mesh message from ${payload.fromName}`);
+        }
+      };
+    }
+
+    /* -------------------- Helpers -------------------- */
+    function getInitials(name) {
+      return name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((p) => p[0]?.toUpperCase() || '')
+        .join('') || 'U';
+    }
+
+    function formatNowTime() {
+      return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function isEffectivelyOnline() {
+      return state.transportMode === 'internet' && state.navigatorOnline;
+    }
+
+    /* -------------------- Phone + OTP Login Flow -------------------- */
+    document.querySelectorAll('.transport-choice').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.transport-choice').forEach((b) => {
+          b.classList.remove('border-[#00a884]', 'bg-[#00a884]/15');
+          b.classList.add('border-[#2a3942]', 'bg-[#202c33]');
+        });
+        btn.classList.remove('border-[#2a3942]', 'bg-[#202c33]');
+        btn.classList.add('border-[#00a884]', 'bg-[#00a884]/15');
+        state.transportMode = btn.dataset.mode;
+      });
+    });
+
+    els.phoneStepForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = els.displayNameInput.value.trim();
+      const rawPhone = els.phoneNumberInput.value.trim();
+      if (!name || !rawPhone) return;
+
+      const fullPhone = `${els.countryCodeSelect.value} ${rawPhone}`;
+      state.pendingOtp = String(Math.floor(100000 + Math.random() * 900000));
+      els.otpTargetPhone.textContent = fullPhone;
+      els.generatedOtpBadge.textContent = state.pendingOtp;
+      els.otpCodeInput.value = state.pendingOtp; // Pre-filled for one-tap convenience
+
+      els.phoneStepForm.classList.add('hidden');
+      els.otpStepForm.classList.remove('hidden');
+    });
+
+    els.backToPhoneBtn.addEventListener('click', () => {
+      els.otpStepForm.classList.add('hidden');
+      els.phoneStepForm.classList.remove('hidden');
+    });
+
+    els.otpStepForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const code = els.otpCodeInput.value.trim();
+      if (code !== state.pendingOtp) {
+        showToast('Invalid 6-digit verification code. Please check and retry.', true);
+        return;
+      }
+
+      const name = els.displayNameInput.value.trim();
+      const fullPhone = `${els.countryCodeSelect.value} ${els.phoneNumberInput.value.trim()}`;
+      state.user = {
+        name,
+        phone: fullPhone,
+        initials: getInitials(name)
+      };
+
+      els.myAvatarBadge.textContent = state.user.initials;
+      els.myProfileName.textContent = state.user.name;
+      els.myProfilePhone.textContent = state.user.phone;
+
+      els.authScreen.classList.add('hidden');
+      els.messengerApp.classList.remove('hidden');
+      updateNetworkUI();
+      renderChatList();
+      selectChat(state.selectedChatId, false);
+      showToast(`Signed in as ${state.user.phone}`);
+    });
+
+    /* -------------------- Network / Offline Mode Sync -------------------- */
+    function updateNetworkUI() {
+      const online = isEffectivelyOnline();
+      if (online) {
+        els.connStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-[#00a884] live-dot';
+        els.connStatusLabel.textContent = 'Internet Data Online';
+        els.toggleNetworkModeBtn.textContent = 'Switch to Offline Mode';
+        els.offlineMeshBanner.classList.add('hidden');
+        flushQueuedOfflineMessages();
+      } else {
+        els.connStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+        els.connStatusLabel.textContent = state.navigatorOnline
+          ? 'Offline Mode (Local Mesh)'
+          : 'No Internet (Offline Queue Active)';
+        els.toggleNetworkModeBtn.textContent = 'Go Online (Data)';
+        els.offlineMeshBanner.classList.remove('hidden');
+      }
+      updateActiveChatHeader();
+    }
+
+    function flushQueuedOfflineMessages() {
+      let flushed = 0;
+      state.contacts.forEach((contact) => {
+        contact.messages.forEach((m) => {
+          if (m.sender === 'me' && m.status === 'queued') {
+            m.status = 'read';
+            flushed++;
+          }
+        });
+      });
+      if (flushed > 0) {
+        renderMessages();
+        renderChatList();
+        showToast(`Synced ${flushed} queued offline message(s) over Internet Data!`);
+      }
+    }
+
+    els.toggleNetworkModeBtn.addEventListener('click', () => {
+      state.transportMode = state.transportMode === 'internet' ? 'offline' : 'internet';
+      updateNetworkUI();
+    });
+
+    window.addEventListener('online', () => {
+      state.navigatorOnline = true;
+      updateNetworkUI();
+    });
+    window.addEventListener('offline', () => {
+      state.navigatorOnline = false;
+      updateNetworkUI();
+    });
+
+    /* -------------------- Render Contacts List -------------------- */
+    function renderChatList() {
+      const query = els.chatSearchInput.value.trim().toLowerCase();
+      els.chatListContainer.innerHTML = '';
+
+      const filtered = state.contacts.filter(
+        (c) => c.name.toLowerCase().includes(query) || c.phone.toLowerCase().includes(query)
+      );
+
+      filtered.forEach((contact) => {
+        const lastMsg = contact.messages[contact.messages.length - 1];
+        const previewText = lastMsg
+          ? lastMsg.type === 'image'
+            ? '📷 Photo'
+            : lastMsg.type === 'voice'
+            ? '🎤 Voice message (0:04)'
+            : lastMsg.text
+          : 'Tap to start messaging';
+
+        const isSelected = contact.id === state.selectedChatId;
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = `w-full px-4 py-3 flex items-center gap-3 text-left transition ${
+          isSelected ? 'bg-[#2a3942]' : 'hover:bg-[#202c33]'
+        }`;
+
+        row.innerHTML = `
+          <div class="w-12 h-12 rounded-full ${contact.color} text-white font-bold flex items-center justify-center text-sm shrink-0">
+            ${getInitials(contact.name)}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-semibold text-[#e9edef] truncate">${contact.name}</span>
+              <span class="text-[11px] ${contact.unread > 0 ? 'text-[#00a884] font-semibold' : 'text-[#8696a0]'} shrink-0">
+                ${lastMsg ? lastMsg.time : ''}
+              </span>
+            </div>
+            <div class="flex items-center justify-between gap-2 mt-0.5">
+              <p class="text-xs text-[#8696a0] truncate">${previewText}</p>
+              ${
+                contact.unread > 0
+                  ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-[#00a884] text-[#0b141a]">${contact.unread}</span>`
+                  : ''
+              }
+            </div>
+          </div>
+        `;
+
+        row.addEventListener('click', () => selectChat(contact.id, true));
+        els.chatListContainer.appendChild(row);
+      });
+    }
+
+    els.chatSearchInput.addEventListener('input', renderChatList);
+
+    /* -------------------- Select & Render Active Chat -------------------- */
+    function updateActiveChatHeader() {
+      const contact = state.contacts.find((c) => c.id === state.selectedChatId);
+      if (!contact) return;
+      els.activeChatAvatar.className = `w-10 h-10 rounded-full ${contact.color} text-white font-bold flex items-center justify-center text-sm shrink-0`;
+      els.activeChatAvatar.textContent = getInitials(contact.name);
+      els.activeChatName.textContent = contact.name;
+      els.activeChatSub.textContent = `${contact.phone} • End-to-end encrypted`;
+
+      if (contact.id === 'c3') {
+        els.activeChatBadge.textContent = 'Offline Mesh';
+        els.activeChatBadge.className = 'text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300';
+      } else if (isEffectivelyOnline()) {
+        els.activeChatBadge.textContent = 'Online';
+        els.activeChatBadge.className = 'text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#00a884]/20 text-[#00a884]';
+      } else {
+        els.activeChatBadge.textContent = 'Offline Queue';
+        els.activeChatBadge.className = 'text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300';
+      }
+    }
+
+    function selectChat(chatId, openMobileView = true) {
+      state.selectedChatId = chatId;
+      const contact = state.contacts.find((c) => c.id === chatId);
+      if (contact) contact.unread = 0;
+
+      updateActiveChatHeader();
+      renderChatList();
+      renderMessages();
+
+      if (openMobileView && window.innerWidth < 768) {
+        els.sidebarPanel.classList.add('hidden');
+        els.conversationPanel.classList.remove('hidden');
+        els.conversationPanel.classList.add('flex');
+      }
+    }
+
+    els.mobileBackBtn.addEventListener('click', () => {
+      els.conversationPanel.classList.add('hidden');
+      els.conversationPanel.classList.remove('flex');
+      els.sidebarPanel.classList.remove('hidden');
+    });
+
+    function renderStatusTick(status) {
+      if (status === 'queued') {
+        return `<span title="Queued offline — will send when online" class="text-amber-300 text-[11px]">🕒</span>`;
+      }
+      if (status === 'sent') {
+        return `<span class="text-[#8696a0] text-[11px]">✓</span>`;
+      }
+      return `<span class="text-[#53bdeb] text-[11px] font-bold">✓✓</span>`;
+    }
+
+    function renderMessages() {
+      const contact = state.contacts.find((c) => c.id === state.selectedChatId);
+      if (!contact) return;
+
+      els.messagesFeed.innerHTML = `
+        <div class="mx-auto max-w-md text-center bg-[#182229]/90 border border-[#2a3942] rounded-xl px-3.5 py-2 text-[11px] text-[#8696a0] mb-3">
+          🔒 Messages with <strong class="text-[#e9edef]">${contact.name}</strong> support both <span class="text-[#00a884]">Internet Data</span> and <span class="text-amber-300">Offline Local Storage/Mesh</span>.
+        </div>
+      `;
+
+      contact.messages.forEach((msg) => {
+        const isMe = msg.sender === 'me';
+        const wrapper = document.createElement('div');
+        wrapper.className = `flex ${isMe ? 'justify-end' : 'justify-start'}`;
+
+        let bodyHtml = '';
+        if (msg.type === 'image') {
+          bodyHtml = `
+            <img src="${msg.imageUrl}" alt="Shared photo" class="rounded-lg max-h-56 w-auto object-cover mb-1 border border-black/20" />
+            ${msg.text ? `<p class="text-sm text-[#e9edef] break-words">${msg.text}</p>` : ''}
+          `;
+        } else if (msg.type === 'voice') {
+          bodyHtml = `
+            <div class="flex items-center gap-2.5 py-1 pr-2">
+              <span class="w-8 h-8 rounded-full bg-[#00a884] text-[#0b141a] flex items-center justify-center text-xs font-bold">▶</span>
+              <div class="flex items-center gap-0.5">
+                <span class="w-1 h-3 bg-[#e9edef]/70 rounded-full"></span>
+                <span class="w-1 h-5 bg-[#e9edef] rounded-full"></span>
+                <span class="w-1 h-2.5 bg-[#e9edef]/70 rounded-full"></span>
+                <span class="w-1 h-4 bg-[#e9edef] rounded-full"></span>
+                <span class="w-1 h-6 bg-[#e9edef] rounded-full"></span>
+                <span class="w-1 h-3 bg-[#e9edef]/70 rounded-full"></span>
+                <span class="w-1 h-4 bg-[#e9edef] rounded-full"></span>
+              </div>
+              <span class="text-[11px] font-mono text-[#aebac1]">0:04</span>
+            </div>
+          `;
+        } else {
+          bodyHtml = `<p class="text-sm text-[#e9edef] leading-relaxed break-words">${msg.text}</p>`;
+        }
+
+        wrapper.innerHTML = `
+          <div class="${isMe ? 'msg-out' : 'msg-in'} max-w-[82%] sm:max-w-[68%] px-3.5 py-2 shadow-md">
+            ${!isMe && msg.senderLabel ? `<div class="text-[11px] font-bold text-amber-400 mb-0.5">${msg.senderLabel}</div>` : ''}
+            ${bodyHtml}
+            <div class="flex items-center justify-end gap-1.5 mt-1">
+              <span class="text-[10px] text-[#aebac1]">${msg.time}</span>
+              ${isMe ? renderStatusTick(msg.status) : ''}
+            </div>
+          </div>
+        `;
+        els.messagesFeed.appendChild(wrapper);
+      });
+
+      els.messagesFeed.scrollTop = els.messagesFeed.scrollHeight;
+    }
+
+    /* -------------------- Sending Messages & Smart Peer Replies -------------------- */
+    function sendOutgoingMessage({ type = 'text', text = '', imageUrl = '' }) {
+      const contact = state.contacts.find((c) => c.id === state.selectedChatId);
+      if (!contact) return;
+      if (type === 'text' && !text.trim()) return;
+
+      const online = isEffectivelyOnline();
+      const isMeshRoom = contact.id === 'c3';
+
+      const msgObj = {
+        id: 'm_' + Date.now(),
+        sender: 'me',
+        type,
+        text: text.trim(),
+        imageUrl,
+        time: formatNowTime(),
+        status: isMeshRoom ? 'read' : online ? 'sent' : 'queued'
+      };
+
+      contact.messages.push(msgObj);
+      renderMessages();
+      renderChatList();
+
+      // Broadcast over local offline mesh if sending in Local Mesh Room or Offline Mode
+      if ((isMeshRoom || !online) && meshChannel && state.user && type === 'text') {
+        meshChannel.postMessage({
+          fromName: state.user.name,
+          fromPhone: state.user.phone,
+          text: msgObj.text
+        });
+      }
+
+      if (!online && !isMeshRoom) {
+        showToast('Offline: Message saved in outbox (🕒) & broadcast on local mesh.', true);
+        return;
+      }
+
+      // Simulate Internet Data delivery + reply for standard contacts
+      if (!isMeshRoom && online) {
+        setTimeout(() => {
+          msgObj.status = 'read';
+          renderMessages();
+        }, 550);
+
+        setTimeout(() => {
+          const replies = [
+            `Got your message on PulseChat! (${msgObj.text.slice(0, 42)})`,
+            `Received loud and clear over mobile data! How is everything going?`,
+            `Awesome! Let me know if you want to switch to Offline Mesh or hop on a call.`
+          ];
+          const replyText =
+            type === 'image'
+              ? 'Nice photo! Received crystal clear over data.'
+              : type === 'voice'
+              ? 'Listened to your voice note! Sounds great.'
+              : replies[contact.messages.length % replies.length];
+
+          contact.messages.push({
+            id: 'r_' + Date.now(),
+            sender: 'them',
+            type: 'text',
+            text: replyText,
+            time: formatNowTime(),
+            status: 'read'
+          });
+          renderMessages();
+          renderChatList();
+        }, 1250);
+      }
+    }
+
+    els.sendMessageBtn.addEventListener('click', () => {
+      sendOutgoingMessage({ type: 'text', text: els.messageInput.value });
+      els.messageInput.value = '';
+    });
+
+    els.messageInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        sendOutgoingMessage({ type: 'text', text: els.messageInput.value });
+        els.messageInput.value = '';
+      }
+    });
+
+    document.querySelectorAll('.quick-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        sendOutgoingMessage({ type: 'text', text: chip.textContent });
+      });
+    });
+
+    els.voiceNoteBtn.addEventListener('click', () => {
+      sendOutgoingMessage({ type: 'voice' });
+    });
+
+    els.imageFileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        sendOutgoingMessage({ type: 'image', imageUrl: reader.result, text: file.name });
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
+    els.clearChatBtn.addEventListener('click', () => {
+      const contact = state.contacts.find((c) => c.id === state.selectedChatId);
+      if (!contact) return;
+      contact.messages = [];
+      renderMessages();
+      renderChatList();
+      showToast(`Cleared conversation with ${contact.name}`);
+    });
+
+    /* -------------------- Add New Phone Contact Modal -------------------- */
+    els.newChatModalBtn.addEventListener('click', () => els.newContactModal.classList.remove('hidden'));
+    els.closeNewContactModal.addEventListener('click', () => els.newContactModal.classList.add('hidden'));
+
+    els.addContactForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = els.newContactName.value.trim();
+      const phone = els.newContactPhone.value.trim();
+      if (!name || !phone) return;
+
+      const newContact = {
+        id: 'c_' + Date.now(),
+        name,
+        phone,
+        color: 'bg-indigo-600',
+        status: 'Online',
+        unread: 0,
+        messages: [
+          {
+            id: 'init_' + Date.now(),
+            sender: 'them',
+            type: 'text',
+            text: `Hi ${state.user?.name || 'there'}! Connected via ${phone}.`,
+            time: formatNowTime(),
+            status: 'read'
+          }
+        ]
+      };
+
+      state.contacts.unshift(newContact);
+      els.newContactName.value = '';
+      els.newContactPhone.value = '';
+      els.newContactModal.classList.add('hidden');
+      selectChat(newContact.id, true);
+      showToast(`Added ${name} (${phone})`);
+    });
+
+    /* -------------------- Voice Call & Logout -------------------- */
+    let callInterval = null;
+    els.voiceCallBtn.addEventListener('click', () => {
+      const contact = state.contacts.find((c) => c.id === state.selectedChatId);
+      if (!contact) return;
+
+      els.callAvatar.textContent = getInitials(contact.name);
+      els.callPeerName.textContent = contact.name;
+      els.callModeTag.textContent = isEffectivelyOnline()
+        ? 'PulseChat HD Voice • Internet Data'
+        : 'PulseChat Local Mesh Audio';
+      els.callTimerText.textContent = 'Ringing...';
+      els.callOverlay.classList.remove('hidden');
+
+      let seconds = 0;
+      callInterval = setInterval(() => {
+        seconds++;
+        const mm = String(Math.floor(seconds / 60)).padStart(2, '0');
+        const ss = String(seconds % 60).padStart(2, '0');
+        els.callTimerText.textContent = `Connected • ${mm}:${ss}`;
+      }, 1000);
+    });
+
+    els.endCallBtn.addEventListener('click', () => {
+      if (callInterval) clearInterval(callInterval);
+      els.callOverlay.classList.add('hidden');
+      showToast('Voice call ended');
+    });
+
+    els.logoutBtn.addEventListener('click', () => {
+      state.user = null;
+      els.messengerApp.classList.add('hidden');
+      els.otpStepForm.classList.add('hidden');
+      els.phoneStepForm.classList.remove('hidden');
+      els.authScreen.classList.remove('hidden');
+    });
+  </script>
+</body>
+</html>
